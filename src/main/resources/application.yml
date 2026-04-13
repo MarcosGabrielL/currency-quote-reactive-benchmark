@@ -1,0 +1,19 @@
+spring:
+  reactor:
+    pool:
+      max-size: 10
+      
+logging:
+  level:
+    reactor.netty: INFO
+    com.example.currencyquote.service.WebClientQuoteService: DEBUG
+
+fxrates:
+  api:
+    base-url: "https://api.fxratesapi.com"
+    key: "fxr_live_824f0d6ae2568b28d045b86491825eed3634" 
+    timeout-seconds: 10
+    retry:
+      max-attempts: 2
+      backoff-ms: 500
+

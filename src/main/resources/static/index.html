@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Currency Quote Aggregator</title>
+    <style>
+        body { font-family: Arial; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 20px; margin: 20px 0; }
+        .blocking { background: #ffe6e6; }
+        .reactive { background: #e6f3ff; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; border: none; border-radius: 4px; }
+        .blocking-btn { background: #ff4444; color: white; }
+        .reactive-btn { background: #4444ff; color: white; }
+        .compare-btn { background: #44aa44; color: white; }
+        .result { margin-top: 15px; padding: 10px; background: white; border-radius: 4px; }
+        .metric { font-size: 24px; font-weight: bold; }
+        .winner { color: green; }
+        pre { background: #f5f5f5; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🚀 Currency Quote Aggregator</h1>
+    <p>Comparação de performance: <strong>RestTemplate (Bloqueante)</strong> vs <strong>WebClient (Reativo)</strong></p>
+    
+    <div>
+        <label>Moeda:</label>
+        <select id="currency">
+            <option value="BRL">BRL - Real Brasileiro</option>
+            <option value="USD">USD - Dólar Americano</option>
+            <option value="EUR">EUR - Euro</option>
+            <option value="GBP">GBP - Libra Esterlina</option>
+            <option value="JPY">JPY - Iene Japonês</option>
+        </select>
+    </div>
+    
+    <div class="card blocking">
+        <h3>🔴 Bloqueante (RestTemplate)</h3>
+        <button class="blocking-btn" onclick="testBlocking()">Testar Sequencial</button>
+        <button class="blocking-btn" onclick="testBlockingParallel()">Testar Paralelo</button>
+        <div id="blockingResult" class="result"></div>
+    </div>
+    
+    <div class="card reactive">
+        <h3>🔵 Reativo (WebClient)</h3>
+        <button class="reactive-btn" onclick="testReactive()">Testar Zip</button>
+        <button class="reactive-btn" onclick="testReactiveFirst()">Testar First</button>
+        <button class="reactive-btn" onclick="testReactiveStream()">Ver Stream</button>
+        <div id="reactiveResult" class="result"></div>
+    </div>
+    
+    <div class="card">
+        <h3>📊 Comparação Completa</h3>
+        <button class="compare-btn" onclick="testCompare()">Comparar Todos</button>
+        <div id="compareResult" class="result"></div>
+    </div>
+    
+    <script>
+        const BASE_URL = '/api/v1/quotes';
+        
+        function getCurrency() {
+            return document.getElementById('currency').value;
+        }
+        
+        async function testBlocking() {
+            const currency = getCurrency();
+            const start = performance.now();
+            try {
+                const res = await fetch(`${BASE_URL}/blocking/sequential/${currency}`);
+                const data = await res.json();
+                const time = (performance.now() - start).toFixed(0);
+                document.getElementById('blockingResult').innerHTML = `
+                    <p>⏱️ Tempo: <span class="metric">${time}ms</span></p>
+                    <p>💰 Melhor cotação: <strong>${data.bestQuote}</strong> (${data.provider})</p>
+                    <p>✅ Provedores: ${data.successfulProviders}/${data.totalProviders}</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (e) {
+                document.getElementById('blockingResult').innerHTML = `<p>❌ Erro: ${e.message}</p>`;
+            }
+        }
+        
+        async function testBlockingParallel() {
+            const currency = getCurrency();
+            const start = performance.now();
+            try {
+                const res = await fetch(`${BASE_URL}/blocking/parallel/${currency}`);
+                const data = await res.json();
+                const time = (performance.now() - start).toFixed(0);
+                document.getElementById('blockingResult').innerHTML = `
+                    <p>⏱️ Tempo (paralelo): <span class="metric">${time}ms</span></p>
+                    <p>💰 Melhor cotação: <strong>${data.bestQuote}</strong> (${data.provider})</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (e) {
+                document.getElementById('blockingResult').innerHTML = `<p>❌ Erro: ${e.message}</p>`;
+            }
+        }
+        
+        async function testReactive() {
+            const currency = getCurrency();
+            const start = performance.now();
+            try {
+                const res = await fetch(`${BASE_URL}/reactive/${currency}`);
+                const data = await res.json();
+                const time = (performance.now() - start).toFixed(0);
+                document.getElementById('reactiveResult').innerHTML = `
+                    <p>⏱️ Tempo: <span class="metric">${time}ms</span></p>
+                    <p>💰 Melhor cotação: <strong>${data.bestQuote}</strong> (${data.provider})</p>
+                    <p>✅ Provedores: ${data.successfulProviders}/${data.totalProviders}</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (e) {
+                document.getElementById('reactiveResult').innerHTML = `<p>❌ Erro: ${e.message}</p>`;
+            }
+        }
+        
+        async function testReactiveFirst() {
+            const currency = getCurrency();
+            const start = performance.now();
+            try {
+                const res = await fetch(`${BASE_URL}/reactive/first/${currency}`);
+                const data = await res.json();
+                const time = (performance.now() - start).toFixed(0);
+                document.getElementById('reactiveResult').innerHTML = `
+                    <p>⏱️ Tempo (first): <span class="metric">${time}ms</span></p>
+                    <p>💰 Primeira cotação: <strong>${data.bestQuote}</strong> (${data.provider})</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (e) {
+                document.getElementById('reactiveResult').innerHTML = `<p>❌ Erro: ${e.message}</p>`;
+            }
+        }
+        
+        function testReactiveStream() {
+            const currency = getCurrency();
+            const eventSource = new EventSource(`${BASE_URL}/reactive/stream/${currency}`);
+            const resultDiv = document.getElementById('reactiveResult');
+            resultDiv.innerHTML = '<p>📡 Aguardando stream...</p><ul id="streamList"></ul>';
+            
+            eventSource.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                const li = document.createElement('li');
+                li.textContent = `${data.provider}: ${data.value} (${data.responseTimeMs}ms)`;
+                document.getElementById('streamList').appendChild(li);
+            };
+            
+            eventSource.onerror = () => {
+                eventSource.close();
+                resultDiv.innerHTML += '<p>✅ Stream finalizado</p>';
+            };
+        }
+        
+        async function testCompare() {
+            const currency = getCurrency();
+            const resultDiv = document.getElementById('compareResult');
+            resultDiv.innerHTML = '<p>⏳ Executando comparação...</p>';
+            
+            try {
+                const res = await fetch(`${BASE_URL}/compare/full/${currency}`);
+                const data = await res.json();
+                
+                let html = '<h4>Resultados:</h4><ul>';
+                for (const [method, info] of Object.entries(data.methods)) {
+                    html += `<li><strong>${method}</strong>: ${info.time_ms}ms - ${info.best_quote}</li>`;
+                }
+                html += `</ul><p>🏆 <strong>Vencedor: ${data.winner}</strong></p>`;
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+                
+                resultDiv.innerHTML = html;
+            } catch (e) {
+                resultDiv.innerHTML = `<p>❌ Erro: ${e.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>
